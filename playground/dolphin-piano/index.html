@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>돌고래 에어 오르간</title>
-<meta name="claude:search" content="웹캠으로 얼굴과 한 손을 인식하는 에어 오르간. 머리 위로 하늘색 돌고래가 포토부스처럼 빙글빙글 돌고, 엄지와 다른 손가락 끝을 맞댈 때마다 파이프 오르간 음이 나며 가사 한 단어가 손끝에 붙는다. 손끝에는 형광 노란 점이 찍힌다.">
+<meta name="claude:search" content="웹캠으로 얼굴과 한 손을 인식하는 에어 오르간. 머리 위로 하늘색 돌고래가 포토부스처럼 빙글빙글 돌고, 엄지와 다른 손가락 끝을 맞댈 때마다 파이프 오르간 음이 나며 손끝에 N E W J E A N S 글자가 하나씩 붙는다. 손끝에는 형광 노란 점이 찍힌다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -61,6 +61,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--neon);outline-o
   <label>가사 (띄어쓰기로 한 칸씩, 맞댈 때마다 다음 칸)
     <input id="lyr" value="걸 들 talk really 이 go 완 got 잘 yeah yeah">
   </label>
+  <label>손가락에 뜨는 글자 (띄어쓰기로 한 칸씩, 맞댈 때마다 다음 칸)
+    <input id="txt" value="N E W J E A N S ❣️ 🐰">
+  </label>
   <label>코드 (가사 칸마다 하나씩, 예: Em Em7 D G Bm)
     <input id="chords" value="Em D Em D Em D Em D Em Em D">
   </label>
@@ -70,7 +73,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--neon);outline-o
     <label>돌고래 수<input id="dn" type="range" min="1" max="8" step="1" value="5"></label>
     <label>화면 확대<input id="zoom" type="range" min="1" max="2.5" step="0.05" value="1.6"></label>
   </div>
-  <p class="hint">D 장조, Em ↔ D 진행이에요. 손가락은 지금 단어의 코드 구성음을 쳐요: 검지 근음, 중지 3음, 약지 5음, 새끼 한 옥타브 위 근음(7th 코드면 7음). 카메라가 없을 때는 키보드 1·2·3·4로 손가락을 대신할 수 있어요.</p>
+  <p class="hint">D 장조, Em ↔ D 진행이에요. 손가락은 지금 단어의 코드 구성음을 쳐요: Em은 검지 미(E4)·중지 솔(G4)·약지 시(B4)·새끼 레(D4), D는 검지 레(D4)·중지 파#(F#4)·약지 라(A4)·새끼 레(D4). 카메라가 없을 때는 키보드 1·2·3·4로 손가락을 대신할 수 있어요.</p>
 </div>
 
 <script type="module">
@@ -94,12 +97,19 @@ function midi(s){
 // 코드 → 손가락 4음 + 반주 화음
 const QUAL = {'':[0,4,7],'m':[0,3,7],'7':[0,4,7,10],'m7':[0,3,7,10],'maj7':[0,4,7,11],'sus4':[0,5,7],'sus2':[0,2,7]};
 let chords = [];
+// 지정 보이싱: 검지·중지·약지·새끼
+const VOICING = {Em:['E4','G4','B4','D4'], Em7:['E4','G4','B4','D4'], D:['D4','F#4','A4','D4']};
 function chord(name){
+  name = String(name||'').trim();
+  if(VOICING[name]){
+    const f = VOICING[name].map(midi), tri = [...new Set(f.slice(0,3))];
+    return {fingers:f, pad:[f[0]-12, ...tri]};
+  }
   const m = /^([A-Ga-g])([#b]?)(maj7|m7|m|7|sus4|sus2)?$/.exec(String(name||'').trim());
   const pc = m ? (NOTE[m[1].toUpperCase()] + (m[2]==='#'?1:m[2]==='b'?-1:0) + 12)%12 : 4;
   const q = QUAL[m && m[3] || ''] , r = 60 + pc;
-  const fingers = q.length===4 ? q.map(i=>r+i) : [r+q[0], r+q[1], r+q[2], r+12];
-  return {fingers, pad:[r-12, r-12+q[2], r+q[1]]};
+  const fingers = q.length===4 ? q.map(i=>r+i) : [r+q[0], r+q[1], r+q[2], r];
+  return {fingers, pad:[r-12, r+q[0], r+q[1], r+q[2]]};
 }
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function build(){
@@ -154,7 +164,8 @@ function press(f){
   const c = chord(chords[idx]), notes = [[c.fingers[f],1]];
   if($('pad').checked) c.pad.forEach(m=>notes.push([m,.28]));
   noteOn(f, notes);
-  words[f] = {t:seq[idx], born:performance.now()};
+  const T = $('txt').value.trim().split(/\s+/).filter(Boolean);
+  words[f] = {t:T.length ? T[Math.min(idx,T.length-1)] : seq[idx], born:performance.now()};
   idx = (idx+1)%seq.length;
   if(idx===0) setTimeout(()=>{ if(idx===0) words.fill(null); },1500);
   drawChips();
@@ -251,7 +262,7 @@ document.addEventListener('keydown', e=>{
   if(f>=0 && e.target.tagName!=='INPUT' && !e.repeat){ press(f); }
 });
 document.addEventListener('keyup', e=>{ const f = ['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(f>=0) noteOff(f); });
-$('lyr').addEventListener('input', build); $('chords').addEventListener('input', build);
+$('lyr').addEventListener('input', build); $('chords').addEventListener('input', build); $('txt').addEventListener('input', build);
 build();
 }
 </script>

@@ -35,6 +35,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--neon);outline-o
 .panel input{background:#1b1b1b;color:#fff;padding:8px 12px;border:1px solid #333;width:100%}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px}
 .hint{font-size:13px;color:#8aa;margin:0}
+.panel label.check{display:flex;align-items:center;gap:10px;font-size:15px;color:#dfe}
+.panel label.check input{width:22px;height:22px;min-height:0;accent-color:var(--neon)}
+.chip small{display:block;font:12px "Noto Sans KR",sans-serif;color:#9ab}
 #status{text-align:center;font-size:14px;color:#cfe;min-height:20px;margin:6px}
 </style>
 </head>
@@ -58,18 +61,16 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--neon);outline-o
   <label>가사 (띄어쓰기로 한 칸씩, 맞댈 때마다 다음 칸)
     <input id="lyr" value="걸 들 talk really 이 go 완 got 잘 yeah yeah">
   </label>
-  <div class="row">
-    <label>검지 음<input id="n1" value="A4"></label>
-    <label>중지 음<input id="n2" value="B4"></label>
-    <label>약지 음<input id="n3" value="D5"></label>
-    <label>새끼 음<input id="n4" value="E5"></label>
-  </div>
+  <label>코드 (가사 칸마다 하나씩, 예: Em Em7 D G Bm)
+    <input id="chords" value="Em D Em D Em D Em D Em Em D">
+  </label>
+  <label class="check"><input id="pad" type="checkbox" checked> 반주 화음 같이 깔기</label>
   <div class="row">
     <label>맞댐 민감도<input id="sens" type="range" min="0.7" max="1.5" step="0.05" value="1"></label>
     <label>돌고래 수<input id="dn" type="range" min="1" max="8" step="1" value="5"></label>
     <label>화면 확대<input id="zoom" type="range" min="1" max="2.5" step="0.05" value="1.6"></label>
   </div>
-  <p class="hint">기본 음은 E 마이너 펜타토닉(라·시·레·미)이라 Em, D, A 코드 위에서 어긋나지 않아요. 음은 C5, F#4, Bb4처럼 고칠 수 있어요. 카메라가 없을 때는 키보드 1·2·3·4로 손가락을 대신할 수 있어요.</p>
+  <p class="hint">D 장조, Em ↔ D 진행이에요. 손가락은 지금 단어의 코드 구성음을 쳐요: 검지 근음, 중지 3음, 약지 5음, 새끼 한 옥타브 위 근음(7th 코드면 7음). 카메라가 없을 때는 키보드 1·2·3·4로 손가락을 대신할 수 있어요.</p>
 </div>
 
 <script type="module">
@@ -90,15 +91,26 @@ function midi(s){
   const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(String(s).trim()); if(!m) return 69;
   return NOTE[m[1].toUpperCase()] + (m[2]==='#'?1:m[2]==='b'?-1:0) + (Number(m[3])+1)*12;
 }
-const noteOf = f => midi($('n'+(f+1)).value);
+// 코드 → 손가락 4음 + 반주 화음
+const QUAL = {'':[0,4,7],'m':[0,3,7],'7':[0,4,7,10],'m7':[0,3,7,10],'maj7':[0,4,7,11],'sus4':[0,5,7],'sus2':[0,2,7]};
+let chords = [];
+function chord(name){
+  const m = /^([A-Ga-g])([#b]?)(maj7|m7|m|7|sus4|sus2)?$/.exec(String(name||'').trim());
+  const pc = m ? (NOTE[m[1].toUpperCase()] + (m[2]==='#'?1:m[2]==='b'?-1:0) + 12)%12 : 4;
+  const q = QUAL[m && m[3] || ''] , r = 60 + pc;
+  const fingers = q.length===4 ? q.map(i=>r+i) : [r+q[0], r+q[1], r+q[2], r+12];
+  return {fingers, pad:[r-12, r-12+q[2], r+q[1]]};
+}
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function build(){
   seq = $('lyr').value.trim().split(/\s+/).filter(Boolean);
+  const C = $('chords').value.trim().split(/\s+/).filter(Boolean);
+  chords = seq.map((_,i)=>C[i] || C[C.length-1] || 'Em');
   idx = 0; words.fill(null); drawChips();
 }
 function drawChips(){
-  $('chips').innerHTML = seq.map((t,i)=>`<button class="chip${i===idx?' on':''}" data-i="${i}">${esc(t)}</button>`).join('');
-  $('status').textContent = seq.length ? `다음 단어: ${seq[idx]}` : '';
+  $('chips').innerHTML = seq.map((t,i)=>`<button class="chip${i===idx?' on':''}" data-i="${i}">${esc(t)}<small>${esc(chords[i])}</small></button>`).join('');
+  $('status').textContent = seq.length ? `다음 단어: ${seq[idx]} (${chords[idx]})` : '';
 }
 
 /* ---------- 파이프 오르간 ---------- */
@@ -117,16 +129,20 @@ function audio(){
 }
 // 드로바: 16' 8' 4' 2⅔' 2' 1⅗'
 const STOPS = [[.5,.22],[1,.5],[2,.32],[3,.12],[4,.12],[5,.04]];
-function noteOn(f){
+function noteOn(f, notes){
   noteOff(f);
-  const a = audio(), t = a.currentTime, hz = 440*2**((noteOf(f)-69)/12);
-  const g = a.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.32,t+.05); g.connect(bus);
-  const lfo = a.createOscillator(), ld = a.createGain(); lfo.frequency.value = 5.6; ld.gain.value = hz*.003; lfo.connect(ld); lfo.start(t);
-  const osc = STOPS.map(([r,v])=>{
-    const o = a.createOscillator(), og = a.createGain(); o.type='sine'; o.frequency.value = hz*r; og.gain.value = v;
-    ld.connect(o.frequency); o.connect(og); og.connect(g); o.start(t); return o;
+  const a = audio(), t = a.currentTime;
+  const g = a.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.24,t+.05); g.connect(bus);
+  const lfo = a.createOscillator(); lfo.frequency.value = 5.6; lfo.start(t);
+  const osc = [lfo];
+  notes.forEach(([m,vol])=>{
+    const hz = 440*2**((m-69)/12), ld = a.createGain(); ld.gain.value = hz*.003; lfo.connect(ld);
+    STOPS.forEach(([r,v])=>{
+      const o = a.createOscillator(), og = a.createGain(); o.type='sine'; o.frequency.value = hz*r; og.gain.value = v*vol;
+      ld.connect(o.frequency); o.connect(og); og.connect(g); o.start(t); osc.push(o);
+    });
   });
-  voices[f] = {g, osc:[...osc,lfo], timer:setTimeout(()=>noteOff(f),2500)};
+  voices[f] = {g, osc, timer:setTimeout(()=>noteOff(f),2500)};
 }
 function noteOff(f){
   const v = voices[f]; if(!v) return; voices[f] = null; clearTimeout(v.timer);
@@ -135,7 +151,9 @@ function noteOff(f){
 }
 function press(f){
   if(!seq.length) return;
-  noteOn(f);
+  const c = chord(chords[idx]), notes = [[c.fingers[f],1]];
+  if($('pad').checked) c.pad.forEach(m=>notes.push([m,.28]));
+  noteOn(f, notes);
   words[f] = {t:seq[idx], born:performance.now()};
   idx = (idx+1)%seq.length;
   if(idx===0) setTimeout(()=>{ if(idx===0) words.fill(null); },1500);
@@ -233,7 +251,7 @@ document.addEventListener('keydown', e=>{
   if(f>=0 && e.target.tagName!=='INPUT' && !e.repeat){ press(f); }
 });
 document.addEventListener('keyup', e=>{ const f = ['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(f>=0) noteOff(f); });
-$('lyr').addEventListener('input', build);
+$('lyr').addEventListener('input', build); $('chords').addEventListener('input', build);
 build();
 }
 </script>

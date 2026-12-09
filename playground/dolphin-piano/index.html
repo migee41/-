@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>돌고래 에어 피아노</title>
-<meta name="claude:search" content="웹캠으로 얼굴과 한 손을 인식하는 에어 피아노. 머리 위로 하늘색 돌고래 스티커가 포토부스처럼 빙글빙글 돌고, 손가락을 하나 접을 때마다 가사 한 글자와 기계 피아노 음이 나온다. 가사와 음, 소리 종류는 직접 고칠 수 있다.">
+<title>돌고래 에어 오르간</title>
+<meta name="claude:search" content="웹캠으로 얼굴과 한 손을 인식하는 에어 오르간. 머리 위로 하늘색 돌고래가 포토부스처럼 빙글빙글 돌고, 엄지와 다른 손가락 끝을 맞댈 때마다 파이프 오르간 음이 나며 가사 한 단어가 손끝에 붙는다. 손끝에는 형광 노란 점이 찍힌다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 장난스럽고 반짝이는 포토부스
-   IDEA: 맥 포토부스 스티커 효과 + 손가락 피아노
+   IDEA: 손끝 핀치로 치는 오르간, 손끝에 단어가 붙는 영상 효과
    PICTURE: 거울처럼 비친 카메라 화면, 머리 위를 도는 하늘색 돌고래
-   COLOUR and TYPE: 검정 배경, 하늘색 돌고래, 핑크 가사 / Black Han Sans
-   LAYOUT: 카메라가 화면 대부분, 아래에 가사 칩과 건반 */
-:root{--sky:#7fd3f7;--pink:#ff4fd8;--ink:#fff;--bg:#000}
+   COLOUR and TYPE: 검정 배경, 형광 노랑 손끝, 하늘색 / Black Han Sans
+   LAYOUT: 카메라가 화면 대부분, 아래에 가사 칩과 설정 */
+:root{--sky:#5cc4f2;--neon:#e6ff00;--ink:#fff;--bg:#000}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
 h1{font:400 clamp(26px,5vw,44px)/1.1 "Black Han Sans",sans-serif;text-align:center;margin:18px 12px 10px}
-h1 b{color:var(--pink);font-weight:400}
+h1 b{color:var(--neon);font-weight:400}
 .stage{position:relative;max-width:960px;margin:0 auto;aspect-ratio:4/3;background:#111;border-radius:14px;overflow:hidden}
 canvas{position:absolute;inset:0;width:100%;height:100%}
 video{display:none}
@@ -26,33 +26,26 @@ video{display:none}
 .start p{margin:0;color:#cfefff}
 button,select,input{font:inherit;font-size:16px;border-radius:12px;border:0;min-height:44px}
 button{background:var(--sky);color:#00243a;font-weight:700;padding:10px 22px;cursor:pointer}
-button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--neon);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:960px;margin:14px auto 6px;padding:0 12px}
-.chip{background:#1b1b1b;border:2px solid #333;border-radius:12px;padding:6px 12px;font:400 22px "Black Han Sans",sans-serif;cursor:pointer;color:#fff}
-.chip small{display:block;font:12px "Noto Sans KR",sans-serif;color:#9ab}
-.chip.on{border-color:var(--pink);background:#3a0d33}
-.keys{position:relative;display:flex;max-width:960px;height:90px;margin:10px auto;padding:0 12px}
-.w{flex:1;background:#fafafa;border:1px solid #999;border-radius:0 0 6px 6px;position:relative}
-.w.hit{background:var(--sky)}
-.b{position:absolute;top:0;width:3.6%;height:58%;background:#111;border-radius:0 0 4px 4px;transform:translateX(-50%);z-index:1}
-.b.hit{background:var(--pink)}
+.chip{background:#1b1b1b;border:2px solid #333;border-radius:12px;padding:6px 12px;font:400 20px "Black Han Sans",sans-serif;cursor:pointer;color:#fff}
+.chip.on{border-color:var(--neon);background:#2d3300}
 .panel{max-width:960px;margin:0 auto 40px;padding:0 12px;display:grid;gap:12px}
 .panel label{display:grid;gap:4px;font-size:14px;color:#bcd}
-.panel input,.panel select{background:#1b1b1b;color:#fff;padding:8px 12px;border:1px solid #333;width:100%}
-.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.panel input{background:#1b1b1b;color:#fff;padding:8px 12px;border:1px solid #333;width:100%}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:12px}
 .hint{font-size:13px;color:#8aa;margin:0}
-#status{text-align:center;font-size:14px;color:#8cf;min-height:20px;margin:6px}
-@media(prefers-reduced-motion:reduce){.chip{transition:none}}
+#status{text-align:center;font-size:14px;color:#cfe;min-height:20px;margin:6px}
 </style>
 </head>
 <body>
-<h1>손가락으로 치는<br><b>돌고래 피아노</b></h1>
+<h1>손끝으로 치는<br><b>돌고래 오르간</b></h1>
 
-<div class="stage" id="stage">
+<div class="stage">
   <video id="vid" playsinline muted></video>
   <canvas id="cv"></canvas>
   <div class="start" id="start">
-    <p>카메라를 켜고 한 손을 화면에 보여주세요.<br>손가락을 하나 접을 때마다 다음 글자 음이 나와요.</p>
+    <p>카메라를 켜고 한 손을 화면에 보여주세요.<br>엄지 끝에 다른 손가락 끝을 맞대면 다음 단어 음이 나와요.</p>
     <div><button id="go">카메라 켜고 시작</button></div>
     <p class="hint">처음 켤 때 인식 모델을 받느라 몇 초 걸려요.</p>
   </div>
@@ -60,33 +53,22 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 <div id="status"></div>
 
 <div class="chips" id="chips"></div>
-<div class="keys" id="keys"></div>
 
 <div class="panel">
+  <label>가사 (띄어쓰기로 한 칸씩, 맞댈 때마다 다음 칸)
+    <input id="lyr" value="걸 들 talk really 이 go 완 got 잘 yeah yeah">
+  </label>
   <div class="row">
-    <label>가사 (띄어쓰기로 한 칸씩)
-      <input id="lyr" value="언 걸 있 주 들">
-    </label>
-    <label>음 (가사와 같은 개수, 예: C5 D#5 Bb4)
-      <input id="notes" value="E5 D5 C5 E5 G5">
-    </label>
+    <label>검지 음<input id="n1" value="A4"></label>
+    <label>중지 음<input id="n2" value="B4"></label>
+    <label>약지 음<input id="n3" value="D5"></label>
+    <label>새끼 음<input id="n4" value="E5"></label>
   </div>
   <div class="row">
-    <label>소리
-      <select id="snd">
-        <option value="mech">기계 피아노</option>
-        <option value="box">뮤직박스</option>
-        <option value="bit">8비트</option>
-      </select>
-    </label>
-    <label>손가락 민감도
-      <input id="sens" type="range" min="0.8" max="1.3" step="0.05" value="1">
-    </label>
-    <label>돌고래 수
-      <input id="dn" type="range" min="1" max="8" step="1" value="5">
-    </label>
+    <label>맞댐 민감도<input id="sens" type="range" min="0.7" max="1.5" step="0.05" value="1"></label>
+    <label>돌고래 수<input id="dn" type="range" min="1" max="8" step="1" value="5"></label>
   </div>
-  <p class="hint">음은 임시로 넣어둔 값이에요. 노래를 들으면서 글자마다 맞는 음으로 고쳐 주세요. 카메라가 없을 때는 위 글자 칩을 누르거나 스페이스바로도 칠 수 있어요.</p>
+  <p class="hint">기본 음은 E 마이너 펜타토닉(라·시·레·미)이라 Em, D, A 코드 위에서 어긋나지 않아요. 음은 C5, F#4, Bb4처럼 고칠 수 있어요. 카메라가 없을 때는 키보드 1·2·3·4로 손가락을 대신할 수 있어요.</p>
 </div>
 
 <script type="module">
@@ -94,111 +76,99 @@ import {FilesetResolver, HandLandmarker, FaceDetector} from "https://cdn.jsdeliv
 {
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), vid = $('vid');
-let seq = [], idx = 0, ac = null, hand = null, face = null;
-let pop = null;           // 화면에 크게 뜨는 글자
-let lastFace = null;      // 얼굴 위치(부드럽게)
-const fold = [false,false,false,false,false];
+const TIPS = [8,12,16,20];                       // 검지·중지·약지·새끼
+const COLORS = ['#9b30ff','#7cff4f','#1a1aff','#ff3fb4'];
+let seq = [], idx = 0, ac = null, bus = null, hand = null, face = null, lastFace = null;
+const words = [null,null,null,null];             // 손끝마다 붙어 있는 단어 {t, born}
+const pinched = [false,false,false,false], voices = [null,null,null,null];
+const img = new Image(); img.src = 'dolphin.png';
 
 /* ---------- 가사/음 ---------- */
 const NOTE = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 function midi(s){
-  const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(s.trim()); if(!m) return null;
-  let n = NOTE[m[1].toUpperCase()] + (m[2]==='#'?1:m[2]==='b'?-1:0);
-  return n + (Number(m[3])+1)*12;
+  const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(String(s).trim()); if(!m) return 69;
+  return NOTE[m[1].toUpperCase()] + (m[2]==='#'?1:m[2]==='b'?-1:0) + (Number(m[3])+1)*12;
 }
-function build(){
-  const L = $('lyr').value.trim().split(/\s+/).filter(Boolean);
-  const N = $('notes').value.trim().split(/\s+/).filter(Boolean);
-  seq = L.map((t,i)=>({t, n:N[i]||N[N.length-1]||'C5', m:midi(N[i]||'')??72}));
-  idx = 0; drawChips(); drawKeys();
-}
+const noteOf = f => midi($('n'+(f+1)).value);
 function esc(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function build(){
+  seq = $('lyr').value.trim().split(/\s+/).filter(Boolean);
+  idx = 0; words.fill(null); drawChips();
+}
 function drawChips(){
-  $('chips').innerHTML = seq.map((s,i)=>`<button class="chip${i===idx?' on':''}" data-i="${i}">${esc(s.t)}<small>${esc(s.n)}</small></button>`).join('');
-}
-const LOW = 60, HIGH = 84; // C4 ~ C6
-function drawKeys(){
-  let w=[], b=[], wc=0;
-  for(let m=LOW;m<=HIGH;m++){ if([1,3,6,8,10].includes(m%12)) b.push({m,wc}); else { w.push(m); wc++; } }
-  $('keys').innerHTML = w.map(m=>`<div class="w" data-m="${m}"></div>`).join('') +
-    b.map(k=>`<div class="b" data-m="${k.m}" style="left:calc(12px + (100% - 24px) * ${k.wc/wc})"></div>`).join('');
-}
-function lightKey(m){
-  const el = document.querySelector(`.keys [data-m="${m}"]`); if(!el) return;
-  el.classList.add('hit'); setTimeout(()=>el.classList.remove('hit'),220);
+  $('chips').innerHTML = seq.map((t,i)=>`<button class="chip${i===idx?' on':''}" data-i="${i}">${esc(t)}</button>`).join('');
+  $('status').textContent = seq.length ? `다음 단어: ${seq[idx]}` : '';
 }
 
-/* ---------- 소리 ---------- */
-function audio(){ if(!ac) ac = new (window.AudioContext||window.webkitAudioContext)(); if(ac.state==='suspended') ac.resume(); return ac; }
-function play(m){
-  const a = audio(), t = a.currentTime, f = 440*2**((m-69)/12), kind = $('snd').value;
-  const out = a.createGain(); out.connect(a.destination);
-  const lp = a.createBiquadFilter(); lp.type='lowpass'; lp.connect(out);
-  const voice = (type, mult, g, det=0) => {
-    const o = a.createOscillator(), v = a.createGain();
-    o.type = type; o.frequency.value = f*mult; o.detune.value = det;
-    v.gain.value = g; o.connect(v); v.connect(lp); o.start(t); o.stop(t+1.6);
-  };
-  if(kind==='mech'){        // 전자 키보드 같은 딱딱한 피아노
-    voice('square',1,.22,-4); voice('square',1,.18,4); voice('triangle',2,.25); voice('sine',4,.05);
-    lp.frequency.setValueAtTime(5200,t); lp.frequency.exponentialRampToValueAtTime(900,t+.5);
-    out.gain.setValueAtTime(0,t); out.gain.linearRampToValueAtTime(.5,t+.004); out.gain.exponentialRampToValueAtTime(.001,t+1.1);
-  } else if(kind==='box'){  // 뮤직박스
-    voice('sine',1,.5); voice('sine',4,.18); voice('sine',6.9,.06);
-    lp.frequency.value = 8000;
-    out.gain.setValueAtTime(0,t); out.gain.linearRampToValueAtTime(.5,t+.002); out.gain.exponentialRampToValueAtTime(.001,t+1.5);
-  } else {                  // 8비트
-    voice('square',1,.3);
-    lp.frequency.value = 6000;
-    out.gain.setValueAtTime(.35,t); out.gain.setValueAtTime(.35,t+.18); out.gain.exponentialRampToValueAtTime(.001,t+.3);
+/* ---------- 파이프 오르간 ---------- */
+function audio(){
+  if(!ac){
+    ac = new (window.AudioContext||window.webkitAudioContext)();
+    bus = ac.createGain(); bus.gain.value = .55;
+    const rev = ac.createConvolver(), len = ac.sampleRate*2.6, ir = ac.createBuffer(2,len,ac.sampleRate);
+    for(let c=0;c<2;c++){ const d = ir.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len)**3; }
+    rev.buffer = ir;
+    const wet = ac.createGain(); wet.gain.value = .45;
+    bus.connect(ac.destination); bus.connect(rev); rev.connect(wet); wet.connect(ac.destination);
   }
+  if(ac.state==='suspended') ac.resume();
+  return ac;
 }
-function hit(i, x, y){
+// 드로바: 16' 8' 4' 2⅔' 2' 1⅗'
+const STOPS = [[.5,.22],[1,.5],[2,.32],[3,.12],[4,.12],[5,.04]];
+function noteOn(f){
+  noteOff(f);
+  const a = audio(), t = a.currentTime, hz = 440*2**((noteOf(f)-69)/12);
+  const g = a.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.32,t+.05); g.connect(bus);
+  const lfo = a.createOscillator(), ld = a.createGain(); lfo.frequency.value = 5.6; ld.gain.value = hz*.003; lfo.connect(ld); lfo.start(t);
+  const osc = STOPS.map(([r,v])=>{
+    const o = a.createOscillator(), og = a.createGain(); o.type='sine'; o.frequency.value = hz*r; og.gain.value = v;
+    ld.connect(o.frequency); o.connect(og); og.connect(g); o.start(t); return o;
+  });
+  voices[f] = {g, osc:[...osc,lfo], timer:setTimeout(()=>noteOff(f),2500)};
+}
+function noteOff(f){
+  const v = voices[f]; if(!v) return; voices[f] = null; clearTimeout(v.timer);
+  const t = ac.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value,t); v.g.gain.linearRampToValueAtTime(0,t+.45);
+  v.osc.forEach(o=>o.stop(t+.5));
+}
+function press(f){
   if(!seq.length) return;
-  if(i==null){ i = idx; idx = (idx+1)%seq.length; } else idx = (i+1)%seq.length;
-  const s = seq[i]; play(s.m); lightKey(s.m);
-  pop = {t:s.t, x, y, born:performance.now()};
+  noteOn(f);
+  words[f] = {t:seq[idx], born:performance.now()};
+  idx = (idx+1)%seq.length;
+  if(idx===0) setTimeout(()=>{ if(idx===0) words.fill(null); },1500);
   drawChips();
 }
 
 /* ---------- 돌고래 ---------- */
-function dolphin(x,y,s,dir,alpha){
-  ctx.save(); ctx.translate(x,y); ctx.scale(s*dir,s); ctx.globalAlpha = alpha;
-  const body = new Path2D('M-46 4 C-30 -18 10 -22 30 -10 C38 -6 44 -4 54 -2 C46 2 40 4 32 6 C12 18 -20 18 -38 10 L-52 18 C-56 10 -56 4 -50 0 L-62 -8 C-54 -10 -50 -6 -46 4 Z');
-  const fin = new Path2D('M-4 -16 C-2 -28 4 -34 12 -36 C8 -28 8 -22 10 -15 Z');
-  ctx.lineJoin='round'; ctx.lineWidth=7; ctx.strokeStyle='#fff';
-  ctx.stroke(body); ctx.stroke(fin);
-  const g = ctx.createLinearGradient(0,-24,0,18); g.addColorStop(0,'#5cc4f2'); g.addColorStop(1,'#bfeaff');
-  ctx.fillStyle = g; ctx.fill(body); ctx.fillStyle='#5cc4f2'; ctx.fill(fin);
-  ctx.fillStyle='#e9f9ff'; ctx.beginPath(); ctx.ellipse(8,6,20,5,0.05,0,7); ctx.fill();
-  ctx.fillStyle='#08324a'; ctx.beginPath(); ctx.arc(30,-5,2.6,0,7); ctx.fill();
-  ctx.fillStyle='rgba(255,140,190,.55)'; ctx.beginPath(); ctx.arc(24,2,3.5,0,7); ctx.fill();
-  ctx.restore();
-}
 function dolphinsAround(fc, now){
-  const n = +$('dn').value, cx = fc.x+fc.w/2, cy = fc.y - fc.h*0.12;
-  const rx = fc.w*0.75, ry = fc.h*0.16, size = fc.w/190;
+  if(!img.complete || !img.naturalWidth) return;
+  const n = +$('dn').value, cx = fc.x+fc.w/2, cy = fc.y - fc.h*0.15;
+  const rx = fc.w*0.8, ry = fc.h*0.16, base = fc.w*0.42;
   const list = [];
   for(let i=0;i<n;i++){
-    const a = now/1400 + i*2*Math.PI/n;
-    list.push({x:cx+Math.cos(a)*rx, y:cy+Math.sin(a)*ry + Math.sin(now/300+i)*4, depth:Math.sin(a), dir:Math.sin(a)>0?-1:1});
+    const a = now/1500 + i*2*Math.PI/n;
+    list.push({x:cx+Math.cos(a)*rx, y:cy+Math.sin(a)*ry + Math.sin(now/280+i)*5, depth:Math.sin(a), right:Math.sin(a)<0});
   }
   list.sort((p,q)=>p.depth-q.depth);
-  for(const d of list) dolphin(d.x,d.y,size*(0.8+0.25*d.depth),d.dir,0.65+0.35*(d.depth+1)/2);
+  for(const d of list){
+    const w = base*(0.75+0.3*d.depth), h = w*img.naturalHeight/img.naturalWidth;
+    ctx.save(); ctx.globalAlpha = 0.7+0.3*(d.depth+1)/2; ctx.translate(d.x,d.y);
+    if(d.right) ctx.scale(-1,1);           // 원본은 왼쪽을 봄 → 이동 방향으로 뒤집기
+    ctx.drawImage(img,-w/2,-h/2,w,h); ctx.restore();
+  }
 }
 
-/* ---------- 손가락 접힘 감지 ---------- */
+/* ---------- 핀치 감지 ---------- */
 const D = (a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function fingers(lm){
-  const k = +$('sens').value, palm = D(lm[0],lm[9]), w = D(lm[5],lm[17]);
-  const r = [D(lm[4],lm[17])/w, ...[8,12,16,20].map(t=>D(lm[t],lm[0])/palm)];
-  const down = [1.05,1.2,1.2,1.15,1.05].map(v=>v*k), up = [1.35,1.55,1.55,1.5,1.4].map(v=>v*k);
-  const tips = [4,8,12,16,20], res = [];
-  for(let i=0;i<5;i++){
-    if(!fold[i] && r[i] < down[i]){ fold[i]=true; res.push(tips[i]); }
-    else if(fold[i] && r[i] > up[i]) fold[i]=false;
-  }
-  return res;
+function pinches(lm){
+  const k = +$('sens').value, palm = D(lm[0],lm[9]);
+  const r = TIPS.map(t=>D(lm[4],lm[t])/palm);
+  for(let f=0;f<4;f++) if(pinched[f] && r[f] > .45*k){ pinched[f]=false; noteOff(f); }
+  if(pinched.some(Boolean)) return;
+  let best = -1; for(let f=0;f<4;f++) if(r[f] < .28*k && (best<0 || r[f]<r[best])) best = f;
+  if(best>=0){ pinched[best]=true; press(best); }
 }
 
 /* ---------- 메인 루프 ---------- */
@@ -215,21 +185,20 @@ function loop(){
 
   const hr = hand.detectForVideo(vid, now).landmarks[0];
   if(hr){
-    const P = hr.map(p=>({x:(1-p.x)*W, y:p.y*H}));
-    ctx.fillStyle='#fff'; ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=1.5;
-    for(const p of P){ ctx.beginPath(); ctx.arc(p.x,p.y,W/160,0,7); ctx.fill(); ctx.stroke(); }
-    for(const t of fingers(hr)) hit(null, P[t].x, P[t].y);
-  } else fold.fill(false);
-
-  if(pop){
-    const age = (now-pop.born)/900;
-    if(age>1) pop=null; else {
-      const px = pop.x ?? W/2, py = (pop.y ?? H*.75) - 40 - age*60, sz = W/9*(1+0.3*Math.sin(Math.min(age*6,Math.PI)));
-      ctx.save(); ctx.globalAlpha = 1-age*age; ctx.font = `${sz}px "Black Han Sans"`; ctx.textAlign='center';
-      ctx.lineWidth = sz/7; ctx.lineJoin='round'; ctx.strokeStyle='#fff'; ctx.strokeText(pop.t,px,py);
-      ctx.fillStyle = '#ff4fd8'; ctx.fillText(pop.t,px,py); ctx.restore();
+    pinches(hr);
+    const P = hr.map(p=>({x:(1-p.x)*W, y:p.y*H})), rad = W/80;
+    for(const t of [4,...TIPS]){
+      ctx.beginPath(); ctx.arc(P[t].x,P[t].y,rad,0,7);
+      ctx.shadowColor = '#e6ff00'; ctx.shadowBlur = rad*1.6; ctx.fillStyle = '#e6ff00'; ctx.fill(); ctx.shadowBlur = 0;
     }
-  }
+    TIPS.forEach((t,f)=>{
+      const w = words[f]; if(!w) return;
+      const age = Math.min((now-w.born)/180,1), sz = W/20*(1+0.35*(1-age));
+      ctx.save(); ctx.font = `italic ${sz}px "Helvetica Neue",Arial,sans-serif`; ctx.textAlign='center';
+      ctx.shadowColor='rgba(0,0,0,.35)'; ctx.shadowBlur=4; ctx.fillStyle = COLORS[f];
+      ctx.fillText(w.t, P[t].x, P[t].y - rad*1.8); ctx.restore();
+    });
+  } else { pinched.forEach((p,f)=>{ if(p){ pinched[f]=false; noteOff(f); } }); }
   requestAnimationFrame(loop);
 }
 
@@ -243,7 +212,7 @@ async function start(){
     const fs = await FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
     hand = await HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1});
     face = await FaceDetector.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',delegate:'GPU'},runningMode:'VIDEO'});
-    $('start').hidden = true; $('status').textContent = '한 손을 펴서 보여주고, 손가락을 하나씩 접어 보세요.';
+    $('start').hidden = true; drawChips();
     loop();
   }catch(e){
     $('go').disabled = false;
@@ -252,9 +221,13 @@ async function start(){
 }
 
 $('go').addEventListener('click', start);
-$('chips').addEventListener('click', e=>{ const c = e.target.closest('.chip'); if(c) hit(+c.dataset.i); });
-document.addEventListener('keydown', e=>{ if(e.code==='Space' && e.target.tagName!=='INPUT'){ e.preventDefault(); hit(null); } });
-$('lyr').addEventListener('input', build); $('notes').addEventListener('input', build);
+$('chips').addEventListener('click', e=>{ const c = e.target.closest('.chip'); if(c){ idx = +c.dataset.i; drawChips(); } });
+document.addEventListener('keydown', e=>{
+  const f = ['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code);
+  if(f>=0 && e.target.tagName!=='INPUT' && !e.repeat){ press(f); }
+});
+document.addEventListener('keyup', e=>{ const f = ['Digit1','Digit2','Digit3','Digit4'].indexOf(e.code); if(f>=0) noteOff(f); });
+$('lyr').addEventListener('input', build);
 build();
 }
 </script>
